@@ -8,7 +8,9 @@
 
 ```bash
 cp .env.example .env
+docker compose up -d postgres
 uv sync
+uv run alembic upgrade head
 uv run uvicorn app.main:app --reload
 ```
 
@@ -20,4 +22,4 @@ curl http://127.0.0.1:8000/health
 
 ## Статус
 
-Каркас приложения. API платежей, брокер и docker-compose появятся дальше.
+Есть модели `payments` / `outbox` и миграции. API платежей — следующим шагом.
