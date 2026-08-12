@@ -14,10 +14,14 @@ uv run alembic upgrade head
 uv run uvicorn app.main:app --reload
 ```
 
-В другом терминале — публикация outbox в RabbitMQ:
+Отдельные процессы:
 
 ```bash
+# публикация outbox -> RabbitMQ
 uv run python -m app.outbox_publisher
+
+# обработка платежей
+uv run python -m app.consumer
 ```
 
 ## API
@@ -50,4 +54,4 @@ RabbitMQ UI: http://127.0.0.1:15672 (guest/guest).
 
 ## Статус
 
-Outbox публикуется в очередь `payments.new`. Consumer обработки платежей — дальше.
+Consumer обрабатывает `payments.new` (эмуляция шлюза 2–5 сек, ~90% success). Webhook / DLQ — дальше.
