@@ -8,10 +8,16 @@
 
 ```bash
 cp .env.example .env
-docker compose up -d postgres
+docker compose up -d
 uv sync
 uv run alembic upgrade head
 uv run uvicorn app.main:app --reload
+```
+
+В другом терминале — публикация outbox в RabbitMQ:
+
+```bash
+uv run python -m app.outbox_publisher
 ```
 
 ## API
@@ -40,6 +46,8 @@ curl -s http://127.0.0.1:8000/api/v1/payments/<payment_id> \
   -H "X-API-Key: dev-api-key-change-me"
 ```
 
+RabbitMQ UI: http://127.0.0.1:15672 (guest/guest).
+
 ## Статус
 
-API создания и получения платежа готово. Событие пишется в outbox (`payments.new`); публикация в RabbitMQ — дальше.
+Outbox публикуется в очередь `payments.new`. Consumer обработки платежей — дальше.

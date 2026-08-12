@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     api_key: str = "dev-api-key-change-me"
     database_url: str = "postgresql+asyncpg://pay:pay@localhost:5432/pay_relay"
     rabbitmq_url: str = "amqp://guest:guest@localhost:5672/"
+    payments_queue: str = "payments.new"
+    outbox_poll_interval: float = 1.0
 
 
 settings = Settings()
