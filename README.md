@@ -20,7 +20,7 @@ uv run uvicorn app.main:app --reload
 # публикация outbox -> RabbitMQ
 uv run python -m app.outbox_publisher
 
-# обработка платежей
+# обработка платежей + webhook
 uv run python -m app.consumer
 ```
 
@@ -29,10 +29,8 @@ uv run python -m app.consumer
 Ключ по умолчанию: `dev-api-key-change-me` (см. `.env`).
 
 ```bash
-# health
 curl http://127.0.0.1:8000/health
 
-# создать платёж
 curl -s -X POST http://127.0.0.1:8000/api/v1/payments \
   -H "Content-Type: application/json" \
   -H "X-API-Key: dev-api-key-change-me" \
@@ -44,14 +42,13 @@ curl -s -X POST http://127.0.0.1:8000/api/v1/payments \
     "metadata": {"order_id": "1001"},
     "webhook_url": "https://example.com/hooks/payments"
   }'
-
-# получить платёж
-curl -s http://127.0.0.1:8000/api/v1/payments/<payment_id> \
-  -H "X-API-Key: dev-api-key-change-me"
 ```
+
+После обработки consumer шлёт webhook (до 3 попыток с экспоненциальной задержкой).  
+Если webhook окончательно падает — сообщение уходит в `payments.dlq`.
 
 RabbitMQ UI: http://127.0.0.1:15672 (guest/guest).
 
 ## Статус
 
-Consumer обрабатывает `payments.new` (эмуляция шлюза 2–5 сек, ~90% success). Webhook / DLQ — дальше.
+Webhook + retry + DLQ готовы. Полный docker-compose сервисов api/consumer — дальше.

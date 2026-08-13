@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy import select
 
-from app.broker import broker, payments_queue
+from app.broker import broker, payments_dlq, payments_queue
 from app.config import settings
 from app.db import SessionLocal
 from app.models import OutboxMessage, OutboxStatus
@@ -46,8 +46,13 @@ async def run() -> None:
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
     await broker.connect()
+    await broker.declare_queue(payments_dlq)
     await broker.declare_queue(payments_queue)
-    logger.info("outbox publisher started, queue=%s", settings.payments_queue)
+    logger.info(
+        "outbox publisher started, queue=%s dlq=%s",
+        settings.payments_queue,
+        settings.payments_dlq,
+    )
 
     try:
         while True:

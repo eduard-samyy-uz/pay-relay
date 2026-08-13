@@ -11,6 +11,7 @@ dependencies = [
     "asyncpg>=0.30.0",
     "alembic>=1.14.0",
     "faststream[rabbit]>=0.5.30",
+    "httpx>=0.28.0",
 ]
 
 [build-system]
