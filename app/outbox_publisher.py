@@ -45,7 +45,14 @@ async def run() -> None:
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
-    await broker.connect()
+    while True:
+        try:
+            await broker.connect()
+            break
+        except Exception:
+            logger.exception("rabbitmq connect failed, retrying")
+            await asyncio.sleep(2)
+
     await broker.declare_queue(payments_dlq)
     await broker.declare_queue(payments_queue)
     logger.info(

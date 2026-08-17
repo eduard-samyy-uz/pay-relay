@@ -8,25 +8,14 @@
 
 ```bash
 cp .env.example .env
-docker compose up -d
-uv sync
-uv run alembic upgrade head
-uv run uvicorn app.main:app --reload
+docker compose up -d --build
 ```
 
-Отдельные процессы:
-
-```bash
-# публикация outbox -> RabbitMQ
-uv run python -m app.outbox_publisher
-
-# обработка платежей + webhook
-uv run python -m app.consumer
-```
+Поднимаются postgres, rabbitmq, api, publisher и consumer. Миграции накатываются при старте api.
 
 ## API
 
-Ключ по умолчанию: `dev-api-key-change-me` (см. `.env`).
+Ключ по умолчанию: `dev-api-key-change-me` (см. `.env` / `API_KEY`).
 
 ```bash
 curl http://127.0.0.1:8000/health
@@ -42,13 +31,22 @@ curl -s -X POST http://127.0.0.1:8000/api/v1/payments \
     "metadata": {"order_id": "1001"},
     "webhook_url": "https://example.com/hooks/payments"
   }'
+
+curl -s http://127.0.0.1:8000/api/v1/payments/<payment_id> \
+  -H "X-API-Key: dev-api-key-change-me"
 ```
 
-После обработки consumer шлёт webhook (до 3 попыток с экспоненциальной задержкой).  
+Consumer эмулирует шлюз (2–5 сек, ~90% success) и шлёт webhook (до 3 попыток).  
 Если webhook окончательно падает — сообщение уходит в `payments.dlq`.
 
 RabbitMQ UI: http://127.0.0.1:15672 (guest/guest).
 
-## Статус
+Локальный запуск без Docker:
 
-Webhook + retry + DLQ готовы. Полный docker-compose сервисов api/consumer — дальше.
+```bash
+uv sync
+uv run alembic upgrade head
+uv run uvicorn app.main:app --reload
+uv run python -m app.outbox_publisher
+uv run python -m app.consumer
+```

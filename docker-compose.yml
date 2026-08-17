@@ -21,10 +21,66 @@ services:
       - "5672:5672"
       - "15672:15672"
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
-      interval: 5s
-      timeout: 10s
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 15s
       retries: 12
+      start_period: 20s
+
+  api:
+    build: .
+    restart: unless-stopped
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    environment: &app-env
+      APP_NAME: pay-relay
+      DEBUG: "false"
+      API_KEY: ${API_KEY:-dev-api-key-change-me}
+      DATABASE_URL: postgresql+asyncpg://pay:pay@postgres:5432/pay_relay
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      PAYMENTS_QUEUE: payments.new
+      PAYMENTS_DLQ: payments.dlq
+      OUTBOX_POLL_INTERVAL: "1.0"
+      WEBHOOK_MAX_ATTEMPTS: "3"
+      WEBHOOK_BACKOFF_BASE: "1.0"
+    ports:
+      - "${API_PORT:-8000}:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  publisher:
+    build: .
+    restart: unless-stopped
+    command: python -m app.outbox_publisher
+    environment:
+      <<: *app-env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  consumer:
+    build: .
+    restart: unless-stopped
+    command: python -m app.consumer
+    environment:
+      <<: *app-env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
 
 volumes:
   pgdata:
